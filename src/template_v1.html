@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soft Robotics – Interactive Simulation Suite</title>
+<style>
+:root{--scene:#10151d;--bg:#0d1118;--pan:#121821;--pan2:#161e29;--line:rgba(120,160,220,.22);--tx:#dfe8f5;--mut:#8fa3bd;
+ --btn:rgba(255,255,255,.06);--btnh:rgba(79,209,255,.14);--acc:#1e6fd9;--acc2:#5b9cf0;--cy:#4fd1ff;--ok:#3ddc84;--ng:#ff4d5a;--warn:#f0b040;
+ --hud:rgba(10,16,26,.82);--shadow:0 8px 30px rgba(0,0,0,.35);color-scheme:dark}
+:root[data-theme=light]{--scene:#eef1f5;--bg:#f3f5f8;--pan:#ffffff;--pan2:#f7f9fb;--line:#d3dae3;--tx:#17202a;--mut:#5a6876;
+ --btn:#f2f5f8;--btnh:#e3eefb;--acc:#1e6fd9;--acc2:#1e6fd9;--cy:#0b7fb3;--ok:#1f9e55;--ng:#d42c39;--warn:#b27500;
+ --hud:rgba(255,255,255,.88);--shadow:0 2px 12px rgba(20,30,40,.12);color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55}
+a{color:var(--acc2)}
+header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:8px 22px;background:var(--pan);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+header.top .brand{font-weight:900;letter-spacing:.06em;font-size:15px;white-space:nowrap}
+header.top .brand span{color:var(--acc2)}
+header.top nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+header.top nav a{color:var(--mut);text-decoration:none;font-size:12.5px;padding:5px 10px;border-radius:7px}
+header.top nav a:hover{background:var(--btnh);color:var(--tx)}
+.seg2{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none}
+.seg2 button{border:0;background:var(--btn);color:var(--mut);padding:6px 11px;cursor:pointer;font-size:12px;font-family:inherit}
+.seg2 button.on{background:var(--acc);color:#fff}
+main{max-width:1380px;margin:0 auto;padding:0 22px 60px}
+.hero{padding:34px 0 10px;border-bottom:1px solid var(--line)}
+.hero .uni{color:var(--mut);font-size:12.5px;letter-spacing:.04em}
+.hero h1{margin:8px 0 2px;font-size:30px;line-height:1.2}
+.hero .ro{color:var(--mut);font-style:italic;margin:0 0 10px}
+.hero .who{font-size:13px;color:var(--mut)}
+.fnlabel{display:inline-block;background:var(--acc);color:#fff;font-weight:800;letter-spacing:.12em;font-size:11px;padding:3px 9px;border-radius:5px;text-transform:uppercase}
+h2.sec{font-size:22px;margin:38px 0 12px;display:flex;align-items:center;gap:12px}
+h2.sec .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--acc);color:#fff;font-size:17px;flex:none}
+p.lead{max-width:980px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px 18px;box-shadow:var(--shadow)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.callout{border-left:4px solid var(--acc);background:var(--pan2);padding:10px 14px;border-radius:0 9px 9px 0;margin:12px 0;max-width:980px}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+table.t th{color:var(--mut);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.topic-card h3{margin:6px 0 6px;font-size:16px}
+.topic-card .src{font-size:12px;color:var(--mut)}
+.topic-card ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+/* ---- simulation block ---- */
+.sim{margin-top:10px}
+.sim-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.stage{position:relative;height:540px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--scene);box-shadow:var(--shadow)}
+.stage canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
+.hud{position:absolute;top:10px;left:10px;background:var(--hud);border:1px solid var(--line);border-radius:10px;padding:8px 11px;min-width:210px;font-size:12px;backdrop-filter:blur(4px);pointer-events:none}
+.hud .row{display:flex;justify-content:space-between;gap:14px}
+.hud .row b{font-variant-numeric:tabular-nums}
+.hud .st{display:flex;align-items:center;gap:7px;font-weight:700;margin-bottom:5px}
+.pill{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--warn)}
+.pill.ok{background:var(--ok)} .pill.ng{background:var(--ng);animation:blink .8s infinite} .pill.idle{background:var(--mut)}
+@keyframes blink{50%{opacity:.25}}
+.log{position:absolute;top:10px;right:10px;width:250px;max-height:170px;overflow:hidden;background:var(--hud);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:11.5px;pointer-events:none}
+.log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log .ok{color:var(--ok)} .log .ng{color:var(--ng)} .log .cl{color:var(--warn)}
+.log h4,.hud h4{margin:0 0 4px;font-size:10.5px;letter-spacing:.14em;color:var(--mut);text-transform:uppercase}
+.toolbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;background:var(--hud);border:1px solid var(--line);border-radius:11px;padding:6px;max-width:calc(100% - 20px)}
+.toolbar button,.btn{border:1px solid var(--line);background:var(--btn);color:var(--tx);border-radius:8px;padding:6px 11px;cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;white-space:nowrap}
+.toolbar button:hover,.btn:hover{background:var(--btnh)}
+.toolbar button.go{background:var(--ok);border-color:var(--ok);color:#06210f}
+.toolbar button.stop{background:var(--ng);border-color:var(--ng);color:#fff}
+.toolbar button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.toolbar .sep{width:1px;background:var(--line);margin:2px 3px}
+.gauge{position:absolute;left:10px;bottom:62px;background:var(--hud);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:11px;pointer-events:none;width:210px}
+.bar{height:9px;border-radius:5px;background:var(--btn);border:1px solid var(--line);overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .1s}
+.ctrl{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);font-size:13px}
+.ctrl h4{margin:10px 0 6px;font-size:10.5px;letter-spacing:.14em;color:var(--mut);text-transform:uppercase;border-top:1px solid var(--line);padding-top:9px}
+.ctrl h4:first-child{border-top:0;margin-top:0;padding-top:0}
+.sl{margin:6px 0 9px}
+.sl label{display:flex;justify-content:space-between;font-size:12.5px}
+.sl label b{color:var(--acc2);font-variant-numeric:tabular-nums}
+.sl input[type=range]{width:100%;accent-color:var(--acc)}
+.sl small{color:var(--mut);font-size:11px;display:block;line-height:1.3}
+select{width:100%;background:var(--btn);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-family:inherit;font-size:12.5px}
+select option{background:var(--pan);color:var(--tx)}
+.chk{display:flex;align-items:center;gap:9px;padding:3px 0;cursor:pointer;user-select:none;font-size:12.5px}
+.chk input{appearance:none;width:34px;height:19px;border-radius:99px;background:var(--btn);border:1px solid var(--line);position:relative;cursor:pointer;flex:none;margin:0}
+.chk input:before{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:var(--mut);transition:transform .15s}
+.chk input:checked{background:var(--acc);border-color:var(--acc)}
+.chk input:checked:before{transform:translateX(15px);background:#fff}
+table.ro{width:100%;border-collapse:collapse;font-size:12.5px}
+table.ro td{padding:3px 0;border-bottom:1px dashed var(--line)}
+table.ro td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.verdict{margin-top:8px;padding:7px 10px;border-radius:8px;font-weight:700;font-size:12.5px;background:var(--btn);border:1px solid var(--line)}
+.verdict.ok{border-color:var(--ok);color:var(--ok)} .verdict.ng{border-color:var(--ng);color:var(--ng)} .verdict.cl{border-color:var(--warn);color:var(--warn)}
+canvas.chart{width:100%;height:190px;display:block;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--pan2)}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.notes .card h4{margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2)}
+.notes .card ul{margin:0;padding-left:18px;font-size:13px}
+.notes .card p{margin:0 0 6px;font-size:13px}
+.eq{font-family:Consolas,"Cascadia Mono",monospace;background:var(--pan2);border:1px solid var(--line);border-radius:7px;padding:6px 9px;font-size:12.5px;display:block;margin:6px 0;overflow-x:auto}
+.refs li{margin:3px 0;font-size:13px}
+footer{color:var(--mut);font-size:12px;border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.hint{position:absolute;right:10px;bottom:62px;font-size:11px;color:var(--mut);background:var(--hud);border:1px solid var(--line);border-radius:8px;padding:4px 8px;pointer-events:none}
+@media (max-width:1050px){.hint{display:none}.sim-grid{grid-template-columns:1fr}.grid3,.notes{grid-template-columns:1fr}.stage{height:440px}.log{display:none}}
+@media (max-width:640px){header.top nav{display:none}.stage{height:380px}.hint,.gauge{display:none}.hud{min-width:0;font-size:11px}}
+@media print{header.top,.toolbar,.hint{display:none}.stage{height:360px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">SOFT<span>·</span>ROBOTICS <span>SIM</span></div>
+  <nav>
+    <a href="#intro">Introduction</a><a href="#topics">Topics</a>
+    <a href="#sim1">1 · PneuNet finger</a><a href="#sim2">2 · Soft food gripper</a><a href="#sim3">3 · Jamming gripper</a>
+    <a href="#method">Methodology</a><a href="#refs">References</a>
+  </nav>
+  <div class="seg2" id="themeSeg"><button data-th="dark">Dark gray</button><button data-th="light">White</button></div>
+</header>
+<main>
+<!-- ============ 1. TITLE + INTRO ============ -->
+<section class="hero" id="intro">
+  <div class="uni">Technical University of Cluj-Napoca · Faculty ARMM · Biomechatronics 2026–2027</div>
+  <h1>Study of Applications in the Field of Soft Robotics<br><span style="font-size:20px;color:var(--acc2)">Interactive simulation suite</span></h1>
+  <p class="ro">Studiul aplicațiilor din domeniul Soft-Robotics</p>
+  <div class="who">Author: Amirhossein Mokkarighomi · Coordinator: Prof. Dr. Ing. Silviu Dan Mândru</div>
+</section>
+<h2 class="sec"><span class="n">i</span>Introduction</h2>
+<p class="lead">Classic robots are built from rigid metal links and joints: strong and precise, but they can hurt people and struggle with delicate or irregular objects. Nature works differently: an octopus grabs, squeezes and swims without a single bone [1]. <b>Soft robotics</b> copies this idea: the robot body is made of rubber-like materials, fabrics and air or liquid, so the whole body can bend and adapt [1], [2].</p>
+<div class="callout"><b>Why it matters.</b> Robots are leaving the factory cage to work next to people (hospitals, homes, food production), where being safe and gentle matters more than being strong. A soft body “does part of the thinking”: it closes around an object and adapts by itself (morphological computation) [13]. The price is lower force and precision.</div>
+<p class="lead">This page turns the report into three interactive simulations, one per topic of the requirements table. Each one lets you change the key parameters (pressure, vacuum, stiffness, geometry, number of fingers) and see the behaviour in real time. All numbers come from the report (Sections 2–4) and its references; where the model is simplified, the page says so.</p>
+
+<!-- ============ 2. TOPICS ============ -->
+<h2 class="sec" id="topics"><span class="n">ii</span>The three topics (requirements table)</h2>
+<div class="card" style="margin-bottom:14px">
+<table class="t">
+  <thead><tr><th>#</th><th>Topic</th><th>Video source</th><th>Link</th><th>Simulated here</th></tr></thead>
+  <tbody>
+  <tr><td>1</td><td><b>PneuNet finger</b></td><td>Harvard Soft Robotics Toolkit</td><td><a href="https://www.youtube.com/watch?v=csFR52Z3T0I" target="_blank" rel="noopener">▶ Watch video</a></td><td>Bending of a 10-chamber PneuNet finger vs. pressure, stiffness and geometry</td></tr>
+  <tr><td>2</td><td><b>Soft food gripper (mGrip)</b> – food industry</td><td>NBC News MACH</td><td><a href="https://www.nbcnews.com/mach/video/this-robot-gripper-has-a-soft-touch-1163707971583" target="_blank" rel="noopener">▶ Watch video</a></td><td>Pick-and-place of food items with a 2/3/4-finger soft gripper; comparison with a rigid gripper</td></tr>
+  <tr><td>3</td><td><b>Jamming gripper</b></td><td>Cornell University</td><td><a href="https://vod.video.cornell.edu/media/1_zm0lql2t" target="_blank" rel="noopener">▶ Watch video</a></td><td>Granular jamming: press → vacuum → lift → vent, with holding force vs. vacuum and object shape</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="grid3">
+  <div class="card topic-card"><span class="fnlabel">Topic 1</span><h3>PneuNet finger</h3><div class="src">Report §2, §4.2–4.3 · refs [2], [3], [15]</div>
+    <ul><li>Row of silicone air chambers on a strain-limiting layer (paper/fabric)</li><li>Design: L = 100 mm, 10 chambers, width 20 mm, Dragon Skin 30</li><li>Target: 90° at 25 kPa, 180° at 50 kPa; tip force ≈ 1 N at 60 kPa</li><li>Pump only: closes in 2–3 s; fast PneuNets bend in 50 ms</li></ul></div>
+  <div class="card topic-card"><span class="fnlabel">Topic 2</span><h3>Soft food gripper</h3><div class="src">Report §3 (solution 1), §4.3, Fig. 4, Fig. 18 · refs [3], [12]</div>
+    <ul><li>Soft fingers close with air and wrap around food without damage</li><li>3-finger gripper holds ≈ 80 g, 2-finger ≈ 50 g</li><li>Strawberry (20 g) and egg (60 g) OK; apple (100 g) and bottle (500 g) too heavy</li><li>Main plus: gentle, sold today · main minus: low force</li></ul></div>
+  <div class="card topic-card"><span class="fnlabel">Topic 3</span><h3>Jamming gripper</h3><div class="src">Report §3 (solution 2), Fig. 10 · ref [5]</div>
+    <ul><li>Rubber bag full of coffee grounds, pressed onto the object</li><li>Vacuum pump removes the air → grains lock → bag becomes hard</li><li>Very simple, no fingers needed</li><li>Main plus: picks almost any shape · main minus: bad with flat objects</li></ul></div>
+</div>
+
+<!-- ============ SIM 1 ============ -->
+<h2 class="sec" id="sim1"><span class="n">1</span>PneuNet soft finger – bending under pressure</h2>
+<p class="lead">Air enters a row of small silicone chambers. The chambers swell, but the paper/fabric layer underneath cannot stretch, so the finger curls toward that layer – like a long balloon with tape on one side (report Fig. 2–3). The model is the report's design (Fig. 14) and its linear relation <i>θ = (p·A·lever·L)/EI</i>, calibrated to 90° at 25 kPa and 180° at 50 kPa.</p>
+<div class="sim sim-grid">
+  <div class="stage" id="st1"><canvas></canvas>
+    <div class="hud"><h4>Status</h4><div class="st"><span class="pill idle" id="s1pill"></span><span id="s1state">Idle – valve closed</span></div>
+      <div class="row"><span>Pressure</span><b id="s1P">0.0 kPa</b></div>
+      <div class="row"><span>Bending angle θ</span><b id="s1th">0°</b></div>
+      <div class="row"><span>Tip force (blocked)</span><b id="s1F">0.00 N</b></div></div>
+    <div class="log" id="s1log"><h4>Event log</h4></div>
+    <div class="gauge"><div style="display:flex;justify-content:space-between"><span>Pressure gauge</span><b id="s1g">0 / 60 kPa</b></div><div class="bar"><i id="s1bar"></i></div></div>
+    <div class="hint">Drag = rotate · wheel = zoom · right-drag = pan</div>
+    <div class="toolbar">
+      <button class="go" id="s1fill">INFLATE</button><button id="s1hold">HOLD</button><button class="stop" id="s1vent">VENT</button><button id="s1auto">AUTO CYCLE</button><button id="s1reset">RESET</button>
+      <span class="sep"></span><button data-v="side">Side</button><button data-v="iso">3D</button><button data-v="top">Top</button>
+      <span class="sep"></span><button id="s1xray">X-ray</button><button id="s1lab" class="on">Labels</button><button id="s1trace">Trace</button>
+    </div>
+  </div>
+  <aside class="ctrl">
+    <h4>Actuation</h4>
+    <div class="sl"><label>Pressure set-point <b id="v_p1">25 kPa</b></label><input type="range" id="p1" min="0" max="60" step="1" value="25"><small>Pressure regulated by the test stand (pump, 2 valves, sensor, Arduino PID – report §4.4).</small></div>
+    <div class="sl"><label>Air supply</label><select id="mode1"><option value="lab">12 V pump only (≈ 2–3 s to close) – report §4.3</option><option value="fast">Fast PneuNet (≈ 50 ms) – ref [3]</option></select></div>
+    <h4>Material &amp; geometry</h4>
+    <div class="sl"><label><span>Silicone stiffness E / E<sub>DS30</sub></span> <b id="v_e1">1.00×</b></label><input type="range" id="e1" min="0.5" max="2" step="0.05" value="1"><small>1.00× = Dragon Skin 30 (report design). Softer → more bend per kPa.</small></div>
+    <div class="sl"><label>Number of chambers <b id="v_n1">10</b></label><input type="range" id="n1" min="6" max="14" step="1" value="10"><small>Pitch 10 mm → finger length L = n × 10 mm.</small></div>
+    <div class="sl"><label>Chamber height <b id="v_h1">16 mm</b></label><input type="range" id="h1" min="10" max="20" step="1" value="16"><small>Changes chamber area A and lever arm (report design: 16 × 12 mm).</small></div>
+    <label class="chk"><input type="checkbox" id="lay1" checked> Strain-limiting layer (paper / fabric, 3 mm)</label>
+    <h4>Results</h4>
+    <table class="ro">
+      <tr><td>Finger length L</td><td id="r1L">100 mm</td></tr>
+      <tr><td>Gain θ / p</td><td id="r1k">3.6 °/kPa</td></tr>
+      <tr><td>Bend at set-point</td><td id="r1th">90°</td></tr>
+      <tr><td>Radius of curvature</td><td id="r1R">64 mm</td></tr>
+      <tr><td>Tip force at set-point</td><td id="r1F">0.42 N</td></tr>
+      <tr><td>Time to reach set-point</td><td id="r1t">1.3 s</td></tr>
+    </table>
+    <div class="verdict" id="r1v">–</div>
+    <canvas class="chart" id="c1"></canvas>
+  </aside>
+</div>
+<div class="notes">
+  <div class="card"><h4>Video – what to observe</h4><ul>
+    <li>One air tube drives the whole finger: one input → smooth, continuous curl.</li>
+    <li>The chambers on the top side bulge and push against each other; the bottom layer keeps its length.</li>
+    <li>The curl is close to a circular arc (constant curvature) – compare with the Trace button.</li>
+    <li>Venting lets the elastic silicone return the finger to straight.</li></ul></div>
+  <div class="card"><h4>From the research</h4>
+    <span class="eq">θ = (p · A · lever · L) / (E·I)  →  θ ≈ 3.6 °/kPa · p</span>
+    <p>90° at 25 kPa, 180° at 50 kPa (calibrated to published PneuNets [3]); tip force ≈ 0.35 N at 20 kPa and ≈ 1 N at 60 kPa. Dragon Skin 30 stretches up to 364 % before breaking [15].</p>
+    <p><b>Limit:</b> linear model; rubber is non-linear, so FEM and real tests must confirm the numbers (report §4.3).</p></div>
+  <div class="card"><h4>Requirement link</h4><ul>
+    <li>Topic 1 of the table: <i>PneuNet finger</i>.</li>
+    <li>Turn the strain-limiting layer off: the finger only gets longer – this is why the layer is essential.</li>
+    <li>Switch air supply to see the speed gap: 2–3 s (pump) vs 50 ms (fast PneuNet) – the design's weak point is speed (report §5).</li></ul></div>
+</div>
+
+<!-- ============ SIM 2 ============ -->
+<h2 class="sec" id="sim2"><span class="n">2</span>Soft food gripper – pick and place of fragile food</h2>
+<p class="lead">Several soft fingers hang from a hub. When air is supplied they curl inward and wrap around the product; when the air is vented they open and release it. The fingers are the report's own design (100 mm, 10 chambers), so the holding capacity follows the report: ≈ 80 g for 3 fingers and ≈ 50 g for 2 fingers at 60 kPa. Switch to the rigid gripper to see the trade-off of report Fig. 4.</p>
+<div class="sim sim-grid">
+  <div class="stage" id="st2"><canvas></canvas>
+    <div class="hud"><h4>Status</h4><div class="st"><span class="pill idle" id="s2pill"></span><span id="s2state">Idle</span></div>
+      <div class="row"><span>Finger pressure</span><b id="s2P">0 kPa</b></div>
+      <div class="row"><span>Picks OK / failed</span><b id="s2cnt">0 / 0</b></div>
+      <div class="row"><span>Last cycle</span><b id="s2cy">– s</b></div></div>
+    <div class="log" id="s2log"><h4>Event log</h4></div>
+    <div class="gauge"><div style="display:flex;justify-content:space-between"><span>Holding capacity vs weight</span><b id="s2g">–</b></div><div class="bar"><i id="s2bar"></i></div></div>
+    <div class="hint">Drag = rotate · wheel = zoom</div>
+    <div class="toolbar">
+      <button class="go" id="s2start">START</button><button id="s2pause">PAUSE</button><button class="stop" id="s2stop">STOP</button><button id="s2reset">RESET</button>
+      <span class="sep"></span><button id="s2rep">Repeat</button><button data-sp="1" class="on">1×</button><button data-sp="0.5">0.5×</button><button data-sp="2">2×</button>
+      <span class="sep"></span><button data-v="iso">Overview</button><button data-v="close">Close-up</button><button data-v="front">Front</button>
+    </div>
+  </div>
+  <aside class="ctrl">
+    <h4>Product (report Fig. 18)</h4>
+    <div class="sl"><select id="obj2"><option value="straw">Strawberry ≈ 20 g (fragile)</option><option value="egg" selected>Egg ≈ 60 g (fragile)</option><option value="apple">Small apple ≈ 100 g</option><option value="bottle">Bottle of water ≈ 500 g</option></select></div>
+    <h4>Gripper</h4>
+    <div class="sl"><select id="type2"><option value="soft">Soft pneumatic fingers</option><option value="rigid">Rigid 2-jaw gripper (position controlled)</option></select></div>
+    <div id="softBox">
+      <div class="sl"><label>Number of fingers <b id="v_nf2">3</b></label><input type="range" id="nf2" min="2" max="4" step="1" value="3"></div>
+      <div class="sl"><label>Finger pressure <b id="v_p2">60 kPa</b></label><input type="range" id="p2" min="0" max="60" step="1" value="60"><small>Capacity grows with pressure (linear, like tip force).</small></div>
+      <div class="sl"><label>Finger spacing (radius) <b id="v_r2">40 mm</b></label><input type="range" id="r2" min="25" max="60" step="1" value="40"><small>Distance of each finger root from the gripper axis.</small></div>
+      <div class="sl"><label>Air supply</label><select id="mode2"><option value="lab">12 V pump (≈ 2–3 s)</option><option value="fast">Fast PneuNet (≈ 50 ms)</option></select></div>
+    </div>
+    <div id="rigidBox" style="display:none">
+      <div class="sl"><label>Jaw closing width <b id="v_w2">40 mm</b></label><input type="range" id="w2" min="10" max="90" step="1" value="40"><small>A rigid gripper goes to the programmed width – it does not feel the object.</small></div>
+    </div>
+    <h4>Results</h4>
+    <table class="ro">
+      <tr><td>Object weight</td><td id="r2W">–</td></tr>
+      <tr><td>Holding capacity</td><td id="r2C">–</td></tr>
+      <tr><td>Finger free bend at this pressure</td><td id="r2th">–</td></tr>
+      <tr><td>Finger bend at contact</td><td id="r2tc">–</td></tr>
+      <tr><td>Max. finger force (≈ tip force)</td><td id="r2F">–</td></tr>
+    </table>
+    <div class="verdict" id="r2v">–</div>
+    <canvas class="chart" id="c2"></canvas>
+  </aside>
+</div>
+<div class="notes">
+  <div class="card"><h4>Video – what to observe</h4><ul>
+    <li>The product is picked without any prior shape measurement: fingers simply close until they touch it.</li>
+    <li>Different products (shape and size) are handled by the same gripper.</li>
+    <li>Fingers wrap around the product and spread the contact, instead of pinching at two points.</li>
+    <li>Release = venting; the product is placed, not dropped.</li></ul></div>
+  <div class="card"><h4>From the research</h4>
+    <span class="eq">capacity ≈ 26.7 g × n<sub>fingers</sub> × (p / 60 kPa)</span>
+    <p>Fitted to the report: 3 fingers ≈ 80 g, 2 fingers ≈ 50 g. Fast versions bend in 50 ms and last &gt; 1 million cycles [3]; sold for food factories (chicken, bread, fruit) and food-contact safe [12].</p>
+    <p>Hard gripper can break an egg, a soft one wraps around it (report Fig. 4).</p></div>
+  <div class="card"><h4>Requirement link</h4><ul>
+    <li>Topic 2 of the table: <i>Soft food gripper – just for food industry</i>.</li>
+    <li>Try the 4 products of Fig. 18: strawberry and egg pass; apple and bottle slip.</li>
+    <li>Try the rigid gripper on the egg with a width smaller than 44 mm → the egg breaks; with a larger width it is not gripped at all.</li></ul></div>
+</div>
+
+<!-- ============ SIM 3 ============ -->
+<h2 class="sec" id="sim3"><span class="n">3</span>Jamming gripper – from soft bag to solid grip</h2>
+<p class="lead">A rubber membrane full of coffee grounds is pressed onto the object while it is still soft, so it flows around the shape. A vacuum pump then removes the air: the grains lock together and the bag becomes hard, holding the object by its shape. Venting lets air back in and the object is released (report §3, Fig. 10: vacuum-packed coffee is “hard as a brick”, opened it is soft again).</p>
+<div class="sim sim-grid">
+  <div class="stage" id="st3"><canvas></canvas>
+    <div class="hud"><h4>Status</h4><div class="st"><span class="pill idle" id="s3pill"></span><span id="s3state">Idle</span></div>
+      <div class="row"><span>Vacuum (below atm.)</span><b id="s3P">0 kPa</b></div>
+      <div class="row"><span>Grain state</span><b id="s3jam">fluid-like</b></div>
+      <div class="row"><span>Picks OK / failed</span><b id="s3cnt">0 / 0</b></div></div>
+    <div class="log" id="s3log"><h4>Event log</h4></div>
+    <div class="gauge"><div style="display:flex;justify-content:space-between"><span>Holding force vs weight</span><b id="s3g">–</b></div><div class="bar"><i id="s3bar"></i></div></div>
+    <div class="hint">Drag = rotate · wheel = zoom</div>
+    <div class="toolbar">
+      <button class="go" id="s3start">START</button><button id="s3pause">PAUSE</button><button class="stop" id="s3stop">STOP</button><button id="s3reset">RESET</button>
+      <span class="sep"></span><button id="s3rep">Repeat</button><button data-sp="1" class="on">1×</button><button data-sp="0.5">0.5×</button><button data-sp="2">2×</button>
+      <span class="sep"></span><button data-v="iso">Overview</button><button data-v="close">Close-up</button><button data-v="under">Low view</button><button id="s3xray" class="on">See grains</button>
+    </div>
+  </div>
+  <aside class="ctrl">
+    <h4>Object</h4>
+    <div class="sl"><select id="obj3"><option value="ball">Ball Ø 40 mm</option><option value="cube">Cube 30 mm</option><option value="pen">Marker (upright) Ø 24 × 60 mm</option><option value="disc">Flat disc Ø 70 × 3 mm</option></select></div>
+    <div class="sl"><label>Object mass <b id="v_m3">60 g</b></label><input type="range" id="m3" min="5" max="500" step="5" value="60"><small>Free choice (illustrative).</small></div>
+    <h4>Gripper</h4>
+    <div class="sl"><label>Press depth <b id="v_d3">25 mm</b></label><input type="range" id="d3" min="0" max="40" step="1" value="25"><small>How far the soft bag is pushed down after first contact.</small></div>
+    <div class="sl"><label>Vacuum level <b id="v_v3">60 kPa</b></label><input type="range" id="v3" min="0" max="80" step="1" value="60"><small>Pressure difference across the membrane (0 = vented).</small></div>
+    <h4>Results (last grip)</h4>
+    <table class="ro">
+      <tr><td>Membrane–object contact</td><td id="r3A">–</td></tr>
+      <tr><td>…on sides / underside</td><td id="r3L">–</td></tr>
+      <tr><td>Holding force</td><td id="r3F">–</td></tr>
+      <tr><td>Object weight</td><td id="r3W">–</td></tr>
+    </table>
+    <div class="verdict" id="r3v">Press START to grip.</div>
+    <canvas class="chart" id="c3"></canvas>
+  </aside>
+</div>
+<div class="notes">
+  <div class="card"><h4>Video – what to observe</h4><ul>
+    <li>No fingers: a single bag (a balloon filled with ground coffee) does the whole grip.</li>
+    <li>Sequence: press while soft → vacuum on → lift → release.</li>
+    <li>The bag takes the imprint of the object before it hardens.</li>
+    <li>Watch how far the bag wraps around each object – that decides the grip.</li></ul></div>
+  <div class="card"><h4>From the research</h4>
+    <span class="eq">F<sub>hold</sub> ≈ Δp × (0.5·A<sub>under</sub> + 0.15·k<sub>edge</sub>·A<sub>side</sub> + 0.003·A<sub>top</sub>)</span>
+    <p>Simplified illustrative model: the jammed bag holds best where it wraps <i>under</i> the object (interlocking), less by friction on vertical sides, and very little on the top face. k<sub>edge</sub> = (edge height / 20 mm)², max 1: a short edge can only be partly wrapped. The coefficients are not from the report; they reproduce its qualitative finding.</p>
+    <p>+ very simple · – bad with flat objects (report Table 2) [5].</p></div>
+  <div class="card"><h4>Requirement link</h4><ul>
+    <li>Topic 3 of the table: <i>Jamming gripper</i>.</li>
+    <li>Press depth 0–5 mm → almost no wrap → the object stays on the table.</li>
+    <li>Flat disc: the bag cannot get around a 3 mm edge → weak grip, the report's “main minus”.</li>
+    <li>Vacuum 0 kPa → the grains stay fluid → no grip at all.</li></ul></div>
+</div>
+
+<!-- ============ METHODOLOGY ============ -->
+<h2 class="sec" id="method"><span class="n">iii</span>Methodology and observation notes</h2>
+<div class="grid3">
+  <div class="card"><h4 style="margin-top:0">1 · Sources used</h4><ul style="padding-left:18px;margin:0">
+    <li><b>Requirements table</b> (Link.xlsx): defines the three topics and their videos.</li>
+    <li><b>Report</b> (Soft_Robotics_Report V2): mechanisms, design data (Fig. 14), calculation (§4.3), objects (Fig. 18), test plan (Table 4).</li>
+    <li><b>Videos</b>: linked above. Their web pages give no transcript or description of the motion, so the “what to observe” lists are a checklist for comparing the video with the simulation, not measured values.</li></ul></div>
+  <div class="card"><h4 style="margin-top:0">2 · Modelling choices</h4><ul style="padding-left:18px;margin:0">
+    <li>Finger bending: linear constant-curvature model of report §4.3, θ ∝ p·A·lever·L/EI, calibrated to 90°/25 kPa and 180°/50 kPa.</li>
+    <li>Gripper: contact found geometrically (finger arc vs object outline); capacity fitted to 80 g / 50 g.</li>
+    <li>Jamming: membrane mesh pushed out of the object (conforms while soft), frozen when vacuum is on; holding force from wrapped area × Δp.</li>
+    <li>Times of the robot motions are illustrative.</li></ul></div>
+  <div class="card"><h4 style="margin-top:0">3 · Limits and next steps</h4><ul style="padding-left:18px;margin:0">
+    <li>All models are linear and quasi-static; silicone and granular materials are non-linear.</li>
+    <li>The report's next steps apply: FEM simulation, build the finger, test it on the stand (bending on a grid, force on a scale, closing time, gripping, durability – Table 4).</li>
+    <li>Measured results can replace the calibration constants in this page.</li></ul></div>
+</div>
+
+<!-- ============ REFERENCES ============ -->
+<h2 class="sec" id="refs"><span class="n">iv</span>References (from the report)</h2>
+<ol class="refs card" style="padding-left:34px">
+<li>D. Rus, M. T. Tolley, “Design, fabrication and control of soft robots,” <i>Nature</i>, vol. 521, pp. 467–475, 2015.</li>
+<li>M. S. Xavier et al., “Soft pneumatic actuators: a review of design, fabrication, modeling, sensing, control and applications,” <i>IEEE Access</i>, vol. 10, pp. 59442–59485, 2022.</li>
+<li>B. Mosadegh et al., “Pneumatic networks for soft robotics that actuate rapidly,” <i>Adv. Funct. Mater.</i>, vol. 24, no. 15, pp. 2163–2170, 2014.</li>
+<li>P. Polygerinos et al., “Soft robotic glove for combined assistance and at-home rehabilitation,” <i>Robotics and Autonomous Systems</i>, vol. 73, pp. 135–143, 2015.</li>
+<li>E. Brown et al., “Universal robotic gripper based on the jamming of granular material,” <i>PNAS</i>, vol. 107, no. 44, pp. 18809–18814, 2010.</li>
+<li>M. Cianchetti et al., “STIFF-FLOP surgical manipulator: mechanical design and experimental characterization of the single module,” IEEE/RSJ IROS, pp. 3576–3581, 2013.</li>
+<li>I. De Falco, M. Cianchetti, A. Menciassi, “STIFF-FLOP surgical manipulator: design and preliminary motion evaluation,” BioRobotics Institute, SSSA, 2014.</li>
+<li>E. Acome et al., “Hydraulically amplified self-healing electrostatic actuators with muscle-like performance,” <i>Science</i>, vol. 359, pp. 61–65, 2018.</li>
+<li>R. F. Shepherd et al., “Multigait soft robot,” <i>PNAS</i>, vol. 108, no. 51, pp. 20400–20403, 2011.</li>
+<li>M. Wehner et al., “An integrated design and fabrication strategy for entirely soft, autonomous robots,” <i>Nature</i>, vol. 536, pp. 451–455, 2016.</li>
+<li>E. W. Hawkes et al., “A soft robot that navigates its environment through growth,” <i>Science Robotics</i>, vol. 2, eaan3028, 2017.</li>
+<li>FANUC / Soft Robotics Inc., “mGrip soft gripper,” product catalogue (accessed 27.10.2026).</li>
+<li>C. Laschi, M. Cianchetti, “Soft robotics: new perspectives for robot bodyware and control,” <i>Front. Bioeng. Biotechnol.</i>, vol. 2, 2014.</li>
+<li>S. D. Mândru, <i>Biomecatronică – course notes C1–C3</i>, UTCN, 2026.</li>
+<li>Smooth-On Inc., Dragon Skin™ / Ecoflex™ technical bulletins, www.smooth-on.com (accessed 27.10.2026).</li>
+</ol>
+<p style="font-size:12.5px;color:var(--mut)">Videos: PneuNet finger – Harvard Soft Robotics Toolkit (YouTube); Soft food gripper – NBC News MACH; Jamming gripper – Cornell University.</p>
+<footer>Self-contained page: runs offline (three.js r147 embedded). Simplified, linear models for teaching – not a substitute for FEM or physical testing. Biomechatronics 2026–2027, UTCN.</footer>
+</main>
+<script>/*THREE*/</script>
+<script>/*ORBIT*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
