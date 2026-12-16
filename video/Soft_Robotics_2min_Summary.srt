@@ -1,0 +1,112 @@
+1
+00:00:03,250 --> 00:00:07,659
+What if a robot could pick up a strawberry without crushing it,
+
+2
+00:00:07,659 --> 00:00:10,389
+with no camera and no complex software?
+
+3
+00:00:10,389 --> 00:00:12,978
+That is the promise of soft robotics.
+
+4
+00:00:13,683 --> 00:00:15,565
+Soft robots copy nature.
+
+5
+00:00:15,565 --> 00:00:20,348
+An octopus arm has no bones, yet it bends in every direction.
+
+6
+00:00:20,348 --> 00:00:25,131
+Soft robots use silicone and air instead of steel and motors,
+
+7
+00:00:25,131 --> 00:00:28,659
+and their body adapts to the shape by itself.
+
+8
+00:00:29,350 --> 00:00:32,535
+The most common soft muscle, the PneuNet,
+
+9
+00:00:32,535 --> 00:00:35,875
+works like a balloon with tape on one side.
+
+10
+00:00:35,875 --> 00:00:37,895
+Pump air in, and it curls.
+
+11
+00:00:37,895 --> 00:00:43,255
+Other soft robots use fibre-reinforced tubes, electric HASEL muscles,
+
+12
+00:00:43,255 --> 00:00:44,731
+or smart materials.
+
+13
+00:00:45,417 --> 00:00:47,778
+I compared five real solutions:
+
+14
+00:00:47,778 --> 00:00:53,490
+a food gripper, a coffee-grain jamming gripper that goes hard under vacuum,
+
+15
+00:00:53,490 --> 00:00:58,973
+a rehabilitation glove for stroke patients, the STIFF-FLOP surgical arm,
+
+16
+00:00:58,973 --> 00:01:01,182
+and HASEL artificial muscles.
+
+17
+00:01:01,883 --> 00:01:03,555
+The trade-off is clear.
+
+18
+00:01:03,555 --> 00:01:07,916
+Soft robots are safe, gentle and cheap, but they are weaker,
+
+19
+00:01:07,916 --> 00:01:10,969
+less precise and slower than rigid robots,
+
+20
+00:01:10,969 --> 00:01:14,022
+and they still need hard pumps and valves.
+
+21
+00:01:14,717 --> 00:01:20,214
+Using a weighted score, the PneuNet gripper won with 4.15 out of 5.
+
+22
+00:01:20,214 --> 00:01:24,152
+So I designed my own 10-chamber silicone finger.
+
+23
+00:01:24,152 --> 00:01:29,075
+It bends 90 degrees at 25 kilopascals and curls fully at 50,
+
+24
+00:01:29,075 --> 00:01:32,767
+less than a quarter of a car tyre's pressure.
+
+25
+00:01:32,767 --> 00:01:36,541
+That is enough to hold an egg or a strawberry.
+
+26
+00:01:37,250 --> 00:01:40,470
+Next come computer simulation and bench testing.
+
+27
+00:01:40,470 --> 00:01:44,362
+Watch the full video to see how it all works, and tell me:
+
+28
+00:01:44,362 --> 00:01:46,509
+where would you use soft robots?
+
